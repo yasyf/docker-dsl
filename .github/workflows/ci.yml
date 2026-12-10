@@ -28,28 +28,21 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.13", "3.14"]
     steps:
       - uses: actions/checkout@v7
 
       - name: Install uv
         uses: astral-sh/setup-uv@v8.2.0
         with:
-          python-version: ${{ matrix.python-version }}
           cache-dependency-glob: uv.lock
 
-      - name: Sync (dev)
-        run: uv sync --extra dev
-
-      - name: Type check (ty)
-        continue-on-error: true
-        run: uv run ty check docker_dsl
-
-      - name: Test (pytest)
-        run: uv run pytest
+      - name: Type check and test (3.13, 3.14)
+        run: |
+          for v in 3.13 3.14; do
+            uv sync --python "$v" --extra dev
+            uv run --python "$v" --no-sync ty check docker_dsl || true
+            uv run --python "$v" --no-sync pytest
+          done
 
       - name: Build + smoke-test wheel in a fresh venv
         run: |
